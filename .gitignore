@@ -39,6 +39,9 @@ venv/
 env/
 .env
 
+# ---- Assistant instructions (local only, D038) ----
+CLAUDE.md
+
 # ---- Editors / OS ----
 .vscode/
 .idea/

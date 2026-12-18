@@ -533,6 +533,14 @@ Step 1b on real videos 000 (480p), 250 (720p), 500 and 750 (1080p), 1,693 frames
 - **Consequence:** the remaining work does not fit the Kaggle GPU quota (30 h/week, about 21 h used).
   The work is CPU-bound, so GPU sessions are not needed for it. How to continue is open (O23).
 
+### D038 — 2026-12-18 — Repo moved to the user's account; `CLAUDE.md` no longer committed
+- **Decision (user):** the code is published at https://github.com/Yash130724/ti2net-reproduction
+  (public). The earlier remote (`NetsNuts-24/ti2net`) is kept locally under the name `old`.
+- **Decision (user):** `CLAUDE.md` is added to `.gitignore` and stays local. This supersedes the part of
+  D030 that lists `CLAUDE.md` among the committed files.
+- **Limit:** `CLAUDE.md` is in the two commits already pushed, so earlier versions stay visible in the
+  repo history unless the history is rewritten.
+
 ---
 
 ## Open (need a decision before training)
