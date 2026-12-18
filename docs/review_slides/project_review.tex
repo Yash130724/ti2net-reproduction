@@ -1,0 +1,669 @@
+% =====================================================================
+%  B.Tech Project End Review -- Deepfake Detection
+%  Visual branch (LAA-Net) and temporal branch (TI2Net), Stage 1
+%  20 slides. Compile with pdfLaTeX (Overleaf default settings work).
+%  Paper citations at the bottom of slides use a TikZ overlay, so the
+%  file needs two compile passes (Overleaf does this automatically).
+% =====================================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multicol}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+% ---------- colours --------------------------------------------------
+\definecolor{navy}{RGB}{20,45,90}
+\definecolor{teal}{RGB}{0,121,128}
+\definecolor{amber}{RGB}{214,130,0}
+\definecolor{softred}{RGB}{190,40,40}
+\definecolor{softgreen}{RGB}{30,130,60}
+\definecolor{lightgray}{RGB}{240,242,246}
+
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{palette primary}{bg=navy,fg=white}
+\setbeamercolor{palette secondary}{bg=teal,fg=white}
+\setbeamercolor{palette tertiary}{bg=navy!85!black,fg=white}
+\setbeamercolor{frametitle}{bg=navy,fg=white}
+\setbeamercolor{title}{bg=navy,fg=white}
+\setbeamercolor{block title}{bg=teal,fg=white}
+\setbeamercolor{block body}{bg=lightgray}
+\setbeamercolor{block title alerted}{bg=softred,fg=white}
+\setbeamercolor{block body alerted}{bg=softred!8}
+\setbeamercolor{block title example}{bg=softgreen,fg=white}
+\setbeamercolor{block body example}{bg=softgreen!8}
+
+% ---------- tikz styles ----------------------------------------------
+\tikzset{
+  box/.style={draw=navy, thick, rounded corners=3pt, fill=navy!6,
+              align=center, font=\scriptsize, minimum height=0.9cm,
+              text width=#1},
+  box/.default={2.0cm},
+  vbox/.style={draw=teal, thick, rounded corners=3pt, fill=teal!8,
+              align=center, font=\scriptsize, minimum height=0.9cm,
+              text width=#1},
+  vbox/.default={2.0cm},
+  obox/.style={draw=amber, thick, rounded corners=3pt, fill=amber!10,
+              align=center, font=\scriptsize, minimum height=0.9cm,
+              text width=#1},
+  obox/.default={2.0cm},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, navy},
+}
+
+% ---------- handy macros ---------------------------------------------
+\newcommand{\paper}{\textcolor{navy}{\textbf{paper}}}
+\newcommand{\asis}{\textcolor{amber}{\textbf{official code as-is}}}
+\newcommand{\ourrun}{\textcolor{softgreen}{\textbf{our run}}}
+\newcommand{\placeholder}[2]{%
+  \fbox{\parbox[c][#2][c]{#1}{\centering\scriptsize\color{gray}%
+  Insert screenshot here}}}
+
+% Paper citations printed at the bottom of a slide, above the footline.
+\newcommand{\citeTI}{[1] B.~Liu, B.~Liu, M.~Ding, T.~Zhu, X.~Yu,
+  ``TI2Net: Temporal Identity Inconsistency Network for Deepfake
+  Detection,'' \emph{WACV}, 2023.}
+\newcommand{\citeLAA}{[2] D.~Nguyen et al., ``LAA-Net: Localized
+  Artifact Attention Network for Quality-Agnostic and Generalizable
+  Deepfake Detection,'' \emph{CVPR}, 2024.}
+\newcommand{\slideref}[1]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south west, inner sep=0pt, text width=15cm,
+          font=\tiny, text=black!70, align=left]
+      at ($(current page.south west)+(0.45cm,0.62cm)$)
+      {\textcolor{black!35}{\rule{3cm}{0.3pt}}\\[1pt]#1};
+  \end{tikzpicture}}
+
+% ---------- title page -----------------------------------------------
+\title[Deepfake Detection: Stage 1]{Towards a Multimodal Deepfake Detector}
+\subtitle{Our Reproduction of TI2Net (Temporal) and LAA-Net (Visual)}
+\author[Team]{%
+  \texorpdfstring{%
+  \begin{tabular}{ll}
+  Student Name 1 & Roll No. XXXXXXXX\\
+  Student Name 2 & Roll No. XXXXXXXX\\
+  Student Name 3 & Roll No. XXXXXXXX\\[4pt]
+  \multicolumn{2}{c}{\textit{Guide:} Prof.\ Guide Name}
+  \end{tabular}}{Team}}
+\institute[Dept.\ of CSE]{Department of Computer Science and Engineering\\
+  Your College Name}
+\date{B.Tech Project End Review \quad\textbullet\quad November 2026}
+
+\begin{document}
+
+% =====================================================================
+% 1. TITLE
+% =====================================================================
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% 2. OUTLINE
+\begin{frame}{Outline}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \begin{enumerate}
+        \item Introduction
+        \item Problem Statement
+        \item Objectives \& Scope
+        \item Literature Survey
+        \item Proposed Methodology
+        \item System Architecture
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{enumerate}\setcounter{enumi}{6}
+        \item Implementation
+        \item Results \& Demonstration
+        \item Testing \& Evaluation
+        \item Conclusion \& Future Work
+        \item References
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% 3. INTRODUCTION
+% =====================================================================
+\section{Introduction}
+
+\begin{frame}{Introduction}
+  \begin{columns}[c]
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}
+        \item \textbf{Deepfake:} a video whose face is swapped or
+              re-animated by AI.
+        \item Face swap: Deepfakes, FaceSwap.
+        \item Reenactment: Face2Face, NeuralTextures.
+        \item \textbf{Goal:} combine a \emph{visual} and a
+              \emph{temporal} detector.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \centering
+      \begin{tikzpicture}[node distance=0.3cm and 0.5cm]
+        \node[box=1.3cm] (video) {Input\\video};
+        \node[vbox=2.1cm, right=0.7cm of video, yshift=0.75cm] (vis)
+          {\textbf{Visual}\\LAA-Net};
+        \node[vbox=2.1cm, right=0.7cm of video, yshift=-0.75cm] (tem)
+          {\textbf{Temporal}\\TI2Net};
+        \node[obox=1.4cm, right=2.9cm of video] (fus) {Fusion\\(next)};
+        \node[box=1.2cm, right=0.4cm of fus] (out) {Real /\\Fake};
+        \draw[arr] (video.east) -- ++(0.3,0) |- (vis.west);
+        \draw[arr] (video.east) -- ++(0.3,0) |- (tem.west);
+        \draw[arr] (vis.east) -- ++(0.25,0) |- (fus.west);
+        \draw[arr] (tem.east) -- ++(0.25,0) |- (fus.west);
+        \draw[arr] (fus) -- (out);
+      \end{tikzpicture}
+
+      \vspace{0.3cm}
+      \footnotesize This review: \textbf{Stage 1}, reproducing both
+      branches.
+    \end{column}
+  \end{columns}
+  \slideref{\citeTI\\\citeLAA}
+\end{frame}
+
+% =====================================================================
+% 4. PROBLEM STATEMENT
+% =====================================================================
+\section{Problem Statement}
+
+\begin{frame}{Problem Statement}
+  \begin{alertblock}{Problem}
+    Detectors score $\approx$99\% AUC on their training dataset but drop
+    on new data and compressed video, and published numbers are hard to
+    reproduce from the released code.
+  \end{alertblock}
+  \vspace{0.3cm}
+  \begin{itemize}
+    \item TI2Net [1]: FF++ \textbf{99.95} $\rightarrow$ Celeb-DF v2
+          \textbf{68.22} AUC.
+    \item LAA-Net [2]: FF++ \textbf{99.96} $\rightarrow$ compressed FF++
+          (c23) \textbf{89.30} AUC.
+    \item \textbf{Motivation:} know the \emph{real} performance first,
+          then improve.
+  \end{itemize}
+  \slideref{\citeTI\\\citeLAA}
+\end{frame}
+
+% =====================================================================
+% 5. OBJECTIVES & SCOPE
+% =====================================================================
+\section{Objectives \& Scope}
+
+\begin{frame}{Objectives \& Scope}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Objectives}
+      \begin{enumerate}
+        \item Reproduce TI2Net and LAA-Net.
+        \item Check official code against the papers.
+        \item Build corrected, fair baselines.
+        \item Find failures, then improve.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \textbf{Scope (Stage 1)}
+      \begin{itemize}
+        \item[\textcolor{softgreen}{\checkmark}] FaceForensics++ c23
+        \item[\textcolor{softgreen}{\checkmark}] Video-level AUC
+        \item[\textcolor{softgreen}{\checkmark}] Official vs.\ corrected
+        \item[\textcolor{softred}{$\times$}] New method (later stage)
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.5cm}
+  \centering
+  \begin{tikzpicture}[node distance=0.3cm]
+    \node[vbox=2.0cm, minimum height=0.7cm] (a) {1. Reproduce};
+    \node[box=2.0cm, minimum height=0.7cm, right=of a] (b) {2. Diagnose};
+    \node[box=2.0cm, minimum height=0.7cm, right=of b] (c) {3. Improve};
+    \node[box=2.0cm, minimum height=0.7cm, right=of c] (d) {4. New method};
+    \draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d);
+  \end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+% 6. LITERATURE SURVEY
+% =====================================================================
+\section{Literature Survey}
+
+\begin{frame}{Literature Survey}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}p{4.0cm}p{5.0cm}X@{}}
+    \toprule
+    \textbf{Work} & \textbf{Idea} & \textbf{Limitation}\\
+    \midrule
+    Xception / FF++ (2019)   & CNN on face crops           & Overfits to known fakes\\
+    Face X-ray (2020)        & Finds blending boundary     & Weak on compression\\
+    Self-Blended Images (2022) & Trains on self-blended reals & No localisation\\
+    \textbf{LAA-Net [2]} (2024) & SBI + vulnerable-point heatmap & 53.9 AUC under noise\\
+    \midrule
+    LRNet (2021)             & GRU over facial landmarks   & Landmark noise\\
+    LipForensics (2021)      & Mouth-movement cues         & Needs visible mouth\\
+    \textbf{TI2Net [1]} (2023) & GRU over identity changes  & 66--76\% cross-dataset\\
+    \bottomrule
+  \end{tabularx}
+
+  \vspace{0.3cm}
+  \small Top: spatial (single frame). Bottom: temporal (across frames).
+  \slideref{\citeTI\\\citeLAA}
+\end{frame}
+
+% =====================================================================
+% 7. PROPOSED METHODOLOGY
+% =====================================================================
+\section{Proposed Methodology}
+
+\begin{frame}{Proposed Methodology: Our Workflow}
+  \centering
+  \begin{tikzpicture}[node distance=0.45cm and 0.55cm]
+    \node[box=2.3cm] (p) {Read paper};
+    \node[box=2.3cm, right=of p] (c) {Read official code};
+    \node[box=2.3cm, right=of c] (m) {List mismatches};
+    \node[box=2.3cm, right=of m] (d) {Log every decision};
+    \node[vbox=2.3cm, below=1.0cm of p] (r0) {\textbf{R0}\\official as-is};
+    \node[vbox=2.3cm, right=of r0] (r1) {\textbf{R1}\\our corrected};
+    \node[obox=2.3cm, right=of r1] (v) {Variants\\one change each};
+    \node[box=2.3cm, right=of v] (e) {Video-level\\AUC};
+    \draw[arr] (p) -- (c);
+    \draw[arr] (c) -- (m);
+    \draw[arr] (m) -- (d);
+    \draw[arr] (d.south) -- ++(0,-0.35) -| (r0.north);
+    \draw[arr] (r0) -- (r1);
+    \draw[arr] (r1) -- (v);
+    \draw[arr] (v) -- (e);
+  \end{tikzpicture}
+
+  \vspace{0.5cm}
+  \raggedright\small
+  \begin{itemize}
+    \item Fixed seeds, splits saved, every deviation logged.
+    \item Results labelled \paper{}, \asis{} or \ourrun{}.
+  \end{itemize}
+\end{frame}
+
+% =====================================================================
+% 8. SYSTEM ARCHITECTURE
+% =====================================================================
+\section{System Architecture}
+
+\begin{frame}{System Architecture: TI2Net [1]}
+  \centering
+  \begin{tikzpicture}[node distance=0.3cm]
+    \node[box=1.5cm] (v) {Video};
+    \node[box=1.7cm, right=of v] (det) {dlib face crop};
+    \node[box=1.6cm, right=of det] (pre) {Gray\\128$\times$128};
+    \node[box=2.0cm, right=of pre] (arc) {ArcFace\\$\Rightarrow$ 1024-D};
+    \node[box=1.7cm, right=of arc] (npy) {ID vectors};
+    \foreach \a/\b in {v/det,det/pre,pre/arc,arc/npy} \draw[arr] (\a) -- (\b);
+
+    \node[vbox=1.4cm, below=1.2cm of v] (s) {64 frames};
+    \node[vbox=1.4cm, right=of s] (df) {63 diffs};
+    \node[vbox=1.6cm, right=of df] (g) {Bi-GRU\\512};
+    \node[vbox=1.6cm, right=of g] (fc) {FC 128\\+ ReLU};
+    \node[obox=1.4cm, right=of fc] (o) {Real /\\Fake};
+    \foreach \a/\b in {s/df,df/g,g/fc,fc/o} \draw[arr] (\a) -- (\b);
+    \draw[arr] (npy.south) -- ++(0,-0.4) -| (s.north);
+  \end{tikzpicture}
+
+  \vspace{0.4cm}
+  \small
+  Idea: a real face keeps the same identity; a fake one ``wobbles''.\\[2pt]
+  $\mathbf{d}_t = \mathbf{v}_{t+1} - \mathbf{v}_t$ \quad
+  Loss = CE + $0.1\times$ triplet
+  \slideref{\citeTI}
+\end{frame}
+
+\begin{frame}{System Architecture: LAA-Net [2]}
+  \centering
+  \begin{tikzpicture}[node distance=0.35cm]
+    \node[box=1.7cm] (img) {Real face\\(RetinaFace)};
+    \node[obox=1.7cm, below=0.6cm of img] (sbi) {Self-blend\\pseudo-fake};
+    \node[vbox=2.0cm, right=0.7cm of img, yshift=-0.75cm] (bb) {EfficientNet-B4};
+    \node[vbox=1.6cm, right=of bb] (fpn) {E-FPN};
+    \node[box=2.0cm, right=0.8cm of fpn, yshift=1.1cm] (hm) {Heatmap head};
+    \node[box=2.0cm, right=0.8cm of fpn] (cs) {Consistency head};
+    \node[box=2.0cm, right=0.8cm of fpn, yshift=-1.1cm] (cls) {Class head};
+    \node[obox=1.3cm, right=0.5cm of cls] (y) {Real /\\Fake};
+    \draw[arr] (img) -- (sbi);
+    \draw[arr] (img.east) -- ++(0.3,0) |- (bb.west);
+    \draw[arr] (sbi.east) -- ++(0.3,0) |- (bb.west);
+    \draw[arr] (bb) -- (fpn);
+    \draw[arr] (fpn.east) -- ++(0.35,0) |- (hm.west);
+    \draw[arr] (fpn.east) -- (cs.west);
+    \draw[arr] (fpn.east) -- ++(0.35,0) |- (cls.west);
+    \draw[arr] (cls) -- (y);
+  \end{tikzpicture}
+
+  \vspace{0.4cm}
+  \small
+  Idea: train on real faces only; learn where blending artefacts sit.\\[2pt]
+  $\mathcal{L} = \mathcal{L}_{cls} + 10\,\mathcal{L}_{hm} + 100\,\mathcal{L}_{c}$
+  \slideref{\citeLAA}
+\end{frame}
+
+% =====================================================================
+% 9. IMPLEMENTATION
+% =====================================================================
+\section{Implementation}
+
+\begin{frame}{Our TI2Net Implementation: Data Pipeline}
+  \footnotesize
+  \centering
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Step} & \textbf{What we did}\\
+    \midrule
+    Data       & FF++ c23: 1{,}000 real + 4{,}000 fake videos\\
+    Extraction & Our own ArcFace vectors on Kaggle (sharded, resumable)\\
+    Output     & \textbf{2{,}337{,}870} vectors, 18.8 GPU-hours\\
+    Speed-up   & Detect on 360-px frames: 2.3 $\rightarrow$ \textbf{34.9 frames/s}\\
+    Checks     & Counts matched authors' files; 1 short video dropped\\
+    Training   & 2 $\times$ RTX 5090, PyTorch 2.11, $\approx$1 h per run\\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.35cm}
+  \begin{alertblock}{Our finding}
+    \small Small face-box shifts change the identity vector as much as
+    real motion: TI2Net's input is dominated by detector jitter.
+  \end{alertblock}
+  \slideref{\citeTI}
+\end{frame}
+
+\begin{frame}{Our TI2Net Implementation: Official Code vs.\ Our R1}
+  \footnotesize
+  \centering
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Item} & \textbf{Official code (R0)} & \textbf{Our fix (R1)}\\
+    \midrule
+    Train/test split & Random, unseeded       & Official FF++ 720/140/140\\
+    Real test videos & \textcolor{softred}{Only 1}, also the anchor & All 140; random anchor\\
+    Model selection  & \textcolor{softred}{Best on test set} & Best on validation\\
+    Video score      & Per clip               & Mean over clips per video\\
+    Softmax          & Applied twice          & Applied once\\
+    \midrule
+    \multicolumn{3}{@{}l}{\textit{Paper variants we test}}\\
+    Frame sampling   & Fixed stride 2         & + random (as paper)\\
+    $L_{ap}$ loss    & Commented out          & + enabled (as paper)\\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.35cm}
+  \small Unchanged: model, Adam $10^{-5}$, CE + $0.1\times$triplet,
+  100 epochs.
+  \slideref{\citeTI}
+\end{frame}
+
+\begin{frame}{Our LAA-Net Implementation: Testing the Released Model}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \textbf{What we ran (R0)}
+      \begin{itemize}\small
+        \item Authors' weights + official test code
+        \item FF++ c23 test: 140 real, 560 fake
+        \item Kaggle 2 $\times$ T4, 5.3 h
+        \item Only fixes needed to run (paths, folder names)
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{Problems we found in the code}
+      \begin{itemize}\small
+        \item \textcolor{softred}{Pooled test}: 4 fakes averaged as 1 video
+        \item \textcolor{softred}{Resampling broken}: 8 frames/video ever used
+        \item No noise/blur augmentation
+        \item Errors silently skipped
+        \item 26 gaps logged in total
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \slideref{\citeLAA}
+\end{frame}
+
+\begin{frame}{Our LAA-Net Implementation: Training Setup (R1)}
+  \footnotesize
+  \centering
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Item} & \textbf{Official} & \textbf{Ours}\\
+    \midrule
+    Precision    & float64 (out of memory on T4) & float32\\
+    Hardware     & --                    & 2 $\times$ RTX 5090\\
+    Environment  & PyTorch 1.8, Python 3.8 & PyTorch 2.7.1, Python 3.10\\
+    Data         & raw FF++              & FF++ c23\\
+    Loss weights & config 100 / 100      & paper 10 / 100\\
+    Checkpoints  & ``best'' only         & best + every epoch\\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.4cm}
+  \begin{tikzpicture}[node distance=0.6cm]
+    \node[vbox=3.2cm] (c) {\textbf{R1-control}\\official method};
+    \node[vbox=3.2cm, right=of c] (f) {\textbf{R1-fixed}\\resampling repaired};
+  \end{tikzpicture}\\[3pt]
+  \small Same data, seed and config; changes applied as checked patches.
+  \slideref{\citeLAA}
+\end{frame}
+
+% =====================================================================
+% 10. RESULTS & DEMONSTRATION
+% =====================================================================
+\section{Results \& Demonstration}
+
+\begin{frame}{Results: LAA-Net R0 on FF++ c23}
+  \centering\footnotesize
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    \textbf{Test set} & \textbf{Label} & \textbf{Real / Fake} & \textbf{AUC} & \textbf{AP}\\
+    \midrule
+    All, pooled      & \asis   & 140 / 140 & 94.93 & 94.34\\
+    All, each video  & \ourrun & 140 / 560 & \textbf{89.07} & 97.07\\
+    \midrule
+    Deepfakes        & \asis   & 140 / 140 & 95.77 & 96.74\\
+    Face2Face        & \asis   & 140 / 140 & 87.43 & 88.27\\
+    FaceSwap         & \asis   & 140 / 140 & 92.44 & 93.18\\
+    NeuralTextures   & \asis   & 140 / 140 & \textcolor{softred}{80.59} & 81.57\\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.35cm}
+  \small
+  Paper: 89.30 $\Rightarrow$ \textbf{reproduced within 0.2}.
+  Pooling inflates AUC by 5.6.
+  \slideref{\citeLAA}
+\end{frame}
+
+\begin{frame}{Results: TI2Net R1 on FF++ c23}
+  \centering
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Test set} & \textbf{\ourrun{} (R1)} & \textbf{\paper}\\
+    \midrule
+    All four types  & \textbf{97.91} & 99.95\\
+    Deepfakes       & 97.82 & --\\
+    Face2Face       & 98.82 & --\\
+    FaceSwap        & 99.39 & --\\
+    NeuralTextures  & \textcolor{softred}{95.60} & --\\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.35cm}
+  \small
+  $\approx$2 points below paper. NeuralTextures hardest.
+  Other 7 runs in progress.
+  \slideref{\citeTI}
+\end{frame}
+
+\begin{frame}{Demonstration}
+  \centering
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \centering
+      \placeholder{0.95\textwidth}{3.4cm}\\[3pt]
+      \scriptsize ID-vector extraction (Kaggle)
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \centering
+      \placeholder{0.95\textwidth}{3.4cm}\\[3pt]
+      \scriptsize Training on RTX 5090
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \centering
+      \placeholder{0.95\textwidth}{3.4cm}\\[3pt]
+      \scriptsize LAA-Net test output
+    \end{column}
+  \end{columns}
+  % Replace each \placeholder{...}{...} with, e.g.:
+  % \includegraphics[width=0.95\textwidth]{kaggle_run.png}
+\end{frame}
+
+% =====================================================================
+% 11. TESTING & EVALUATION
+% =====================================================================
+\section{Testing \& Evaluation}
+
+\begin{frame}{Testing \& Evaluation}
+  \begin{columns}[T]
+    \begin{column}{0.4\textwidth}
+      \textbf{Metrics}
+      \begin{itemize}\small
+        \item Video-level AUC (main)
+        \item AP, per fake type
+      \end{itemize}
+      \textbf{Checks}
+      \begin{itemize}\small
+        \item Smoke run before each full run
+        \item Patches verified on clean code
+        \item Released weights re-tested after porting
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \footnotesize
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        \textbf{Run} & \textbf{Change} & \textbf{Status}\\
+        \midrule
+        \multicolumn{3}{@{}l}{\textit{TI2Net}}\\
+        R0, R1          & official / corrected   & R1 done\\
+        R1-random, R1-lap & paper variants      & running\\
+        R1-no-X ($\times$4) & one fake type unseen & running\\
+        \midrule
+        \multicolumn{3}{@{}l}{\textit{LAA-Net}}\\
+        R0              & released weights       & done\\
+        R1-control / fixed & resampling fix      & scheduled\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% 12. CONCLUSION & FUTURE WORK
+% =====================================================================
+\section{Conclusion \& Future Work}
+
+\begin{frame}{Conclusion \& Future Work}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \begin{exampleblock}{Achieved}
+        \footnotesize
+        \begin{itemize}
+          \item LAA-Net: 89.07 vs.\ 89.30
+          \item TI2Net R1: 97.91 AUC
+          \item 2.34 M ID vectors
+          \item Code flaws fixed
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{alertblock}{Limitations}
+        \footnotesize
+        \begin{itemize}
+          \item FF++ c23 only so far
+          \item TI2Net 2 pts below paper
+          \item Single seed per run
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{block}{Next}
+        \footnotesize
+        \begin{itemize}
+          \item Cross-dataset tests
+          \item Failure analysis
+          \item Simple upgrades
+          \item Fuse both branches
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% 13. REFERENCES
+% =====================================================================
+\section{References}
+
+\begin{frame}{References}
+  \tiny
+  \setbeamertemplate{bibliography item}[text]
+  \begin{multicols}{2}
+  \begin{thebibliography}{99}
+    \bibitem{ti2net} B.~Liu, B.~Liu, M.~Ding, T.~Zhu, X.~Yu.
+      TI2Net: Temporal Identity Inconsistency Network for Deepfake
+      Detection. \emph{WACV}, 2023.
+    \bibitem{laanet} D.~Nguyen, N.~Mejri, I.~P.~Singh, P.~Kuleshova,
+      M.~Astrid, A.~Kacem, E.~Ghorbel, D.~Aouada.
+      LAA-Net: Localized Artifact Attention Network for Quality-Agnostic
+      and Generalizable Deepfake Detection. \emph{CVPR}, 2024.
+    \bibitem{ffpp} A.~R\"ossler et al. FaceForensics++: Learning to
+      Detect Manipulated Facial Images. \emph{ICCV}, 2019.
+    \bibitem{sbi} K.~Shiohara, T.~Yamasaki. Detecting Deepfakes with
+      Self-Blended Images. \emph{CVPR}, 2022.
+    \bibitem{xray} L.~Li et al. Face X-ray for More General Face Forgery
+      Detection. \emph{CVPR}, 2020.
+    \bibitem{lrnet} Z.~Sun et al. Improving the Efficiency and Robustness
+      of Deepfakes Detection through Precise Geometric Features.
+      \emph{CVPR}, 2021.
+    \bibitem{lipf} A.~Haliassos et al. Lips Don't Lie: A Generalisable
+      and Robust Approach to Face Forgery Detection. \emph{CVPR}, 2021.
+    \bibitem{arcface} J.~Deng et al. ArcFace: Additive Angular Margin
+      Loss for Deep Face Recognition. \emph{CVPR}, 2019.
+    \bibitem{effnet} M.~Tan, Q.~Le. EfficientNet: Rethinking Model
+      Scaling for Convolutional Neural Networks. \emph{ICML}, 2019.
+    \bibitem{retina} J.~Deng et al. RetinaFace: Single-Shot Multi-Level
+      Face Localisation in the Wild. \emph{CVPR}, 2020.
+    \bibitem{dlib} D.~E.~King. Dlib-ml: A Machine Learning Toolkit.
+      \emph{JMLR}, 2009.
+    \bibitem{celebdf} Y.~Li et al. Celeb-DF: A Large-Scale Challenging
+      Dataset for DeepFake Forensics. \emph{CVPR}, 2020.
+  \end{thebibliography}
+  \end{multicols}
+\end{frame}
+
+% =====================================================================
+% THANK YOU
+% =====================================================================
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\Huge\textcolor{navy}{Thank You}}\\[0.6cm]
+  {\Large Questions?}
+  \vfill
+\end{frame}
+
+\end{document}

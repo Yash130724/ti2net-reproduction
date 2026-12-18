@@ -11,6 +11,7 @@ Usage (FF++):
   python src/extract_ids.py --ffpp_root D:/FFpp --compression c23 --out_dir id_vectors/FFpp_c23
 Usage (any folder of videos):
   python src/extract_ids.py --videos_dir D:/CelebDF/Celeb-real --name celeb_real --out_dir id_vectors/CelebDF
+  add --only names.txt to process only the videos named in that file (e.g. an official test list)
 """
 import argparse
 import csv
@@ -135,6 +136,11 @@ def run_set(name, videos_dir, args, model, device, pool):
     out_dir = os.path.join(args.out_dir, name)
     os.makedirs(out_dir, exist_ok=True)
     videos = sorted(glob(os.path.join(videos_dir, "*.mp4")) + glob(os.path.join(videos_dir, "*.avi")))
+    if args.only:
+        keep = {line.strip() for line in open(args.only) if line.strip()}
+        missing = sorted(keep - {os.path.basename(v) for v in videos})
+        assert not missing, f"[{name}] {len(missing)} listed videos are not in {videos_dir}: {missing[:10]}"
+        videos = [v for v in videos if os.path.basename(v) in keep]
     if args.shard:
         k, n = (int(x) for x in args.shard.split("/"))
         videos = videos[k::n]
@@ -187,6 +193,7 @@ def main():
     p.add_argument("--out_dir", required=True)
     p.add_argument("--repo", default=repo)
     p.add_argument("--weights", default=os.path.join(repo, "pretrained", "resnet18_110.pth"))
+    p.add_argument("--only", default="", help="text file with one video file name per line; other videos are skipped")
     p.add_argument("--limit", type=int, default=0, help="only the first N videos of each set (for tests)")
     p.add_argument("--shard", default="", help="K/N: take every N-th video starting at K (parallel sessions)")
     p.add_argument("--skip_dirs", nargs="*", default=[], help="other output dirs whose finished videos are skipped")

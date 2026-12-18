@@ -68,7 +68,16 @@ Pipeline: dlib face crop → ArcFace ResNet-18 (no SE, grayscale 128×128, flipp
   R0 runs the official 100 epochs.
 - R1 = corrected version, `src/r1/train_r1.py` (D028), runs in the same trip as R0. R0 and R1 numbers are
   not comparable (different test sets); variants are compared against R1.
-- No cross-dataset data yet; cross-dataset tests come after R0.
+- **First trip done 2026-11-25 (D031).** R0 (official code as-is): 93.03 % best / 92.48 % last epoch.
+  R1 baseline (our run): 97.91 % video AUC on the FF++ test split. Leave-one-type-out: 79–88 % on the
+  unseen type. Result files are in `runs/` (weights are not).
+- **Second trip done 2026-11-28 (D032–D034).** R1 baseline over 3 seeds: **97.81 ± 0.27** (97.91 / 97.51 /
+  98.02). `r1_official_flaws` (fixed anchor + double softmax, fair test, one seed): 97.15. Result files of
+  this trip are still on the faculty machine only.
+- No cross-dataset data yet (O22). This is the last open part of Stage 1. Plan (D035, D036): extract
+  Celeb-DF v1/v2 test lists and DFD c23 on Kaggle with `kaggle/extract_celebdf_v1.ipynb`,
+  `extract_celebdf_v2.ipynb`, `extract_dfd.ipynb`; score on the faculty machine with
+  `src/r1/eval_cross.py`. DeeperForensics postponed.
 - R0 command sequence (from `demo_offline_id.ipynb`): merge the four fake sets (first 250 videos of
   each type) into `fake_ids.npy` / `fake_lens.npy` → `python train.py --model=... --real_path=...
   --real_len_path=... --fake_path=... --fake_len_path=...` → `python evaluate.py ...`.

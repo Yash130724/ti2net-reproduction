@@ -371,6 +371,168 @@ Step 1b on real videos 000 (480p), 250 (720p), 500 and 750 (1080p), 1,693 frames
   upstream commit link); Git LFS for vectors/weights (9.5 GB, LFS quota; data lives on Kaggle/the
   faculty machine instead).
 
+### D031 — 2026-11-25 — First training trip finished: results of R0 and the seven R1 runs (closes O18)
+- **What ran:** the 8 runs of D029 on the faculty machine (torch 2.11.0+cu128, seed 0, 100 epochs each,
+  FF++ c23, our vectors, `df/638_640` left out). Result files (no weights) are in `runs/`, copied from
+  `results.zip` and checked: every run has exactly one start, one finish and 100 epochs.
+- **R0, official code as-is:** best test "video" AUC 93.03 % (epoch 85), last epoch 92.48 %, mean of the
+  last 10 epochs 91.77 %. This is the official metric: best epoch picked on the test set, sequence-level,
+  one real video as the only real test item (D017). Run time 4 h 25 min. Not comparable with R1.
+- **R1 runs, our run** (official FF++ split, 140 real + 560 fake test videos, checkpoint chosen on
+  validation, test scored once). Video-level AUC %; `*` = type not seen in training:
+
+  | Run | All | DF | F2F | FS | NT | Best epoch |
+  |---|---|---|---|---|---|---|
+  | `r1_seed0` (baseline) | 97.91 | 97.82 | 98.82 | 99.39 | 95.60 | 81 |
+  | `r1_random` (random sampling) | 93.60 | 92.47 | 93.40 | 97.42 | 91.13 | 85 |
+  | `r1_lap` (L_ap weight 0.5) | 73.20 | 83.89 | 55.75 | 97.62 | 55.52 | 100 |
+  | `r1_no_df` | 93.45 | 80.61* | 98.58 | 99.45 | 95.15 | 92 |
+  | `r1_no_ff` | 95.50 | 98.69 | 88.05* | 99.62 | 95.64 | 98 |
+  | `r1_no_fs` | 93.22 | 98.17 | 99.07 | 79.12* | 96.53 | 96 |
+  | `r1_no_nt` | 94.22 | 98.48 | 98.86 | 99.78 | 79.77* | 99 |
+
+  Paper: 99.95 % on FF++ (all types).
+- **What these show, and what they do not:**
+  - R1 baseline is 2.0 points below the paper. Cause not identified (our c23 vectors, official split,
+    one seed).
+  - An unseen manipulation type costs 11–20 points on that type; seen types stay at 95–99.8 %.
+  - `r1_random` is 4.3 points below stride 2, but the test windows are still stride 2, so training and
+    testing use different frame spacing. This is not a clean test of the paper's Table 6.
+  - `r1_lap` was still improving at epoch 100 (best epoch = last epoch, validation 73.6 %), so it did
+    not converge. The weight 0.5 was our choice. No conclusion on L_ap beyond "this setting trains far
+    slower".
+  - One seed only: differences of a point or so between runs are not established.
+- **Deviation from the plan:** `r1_no_df` and `r1_no_ff` were stopped by us at 22:5x (a second copy had
+  been started by mistake on the same folder) and restarted cleanly on GPU 0 after deleting both
+  folders. The restarted `r1_no_df` printed the same per-epoch numbers as the stopped copy, so seeded
+  runs repeat exactly on this machine.
+- **Not copied back:** R0 weights (`TI2Net/weights/torch/r0_seed0.pth`) are only on the faculty machine;
+  R1 weights are in `results.zip` only.
+- **Correction (2026-11-26):** the line above saying the L_ap weight 0.5 "was our choice" is wrong. It
+  is the weight in the commented-out official line (`+ 0.5*dist_ap`, `train.py` line 79), as D029 says.
+  Also: exact differences are 4.30 points for `r1_random` and 10.77 / 15.84 / 17.21 / 20.28 points for
+  the unseen types (ff / nt / df / fs). A write-up of this trip for reading and presenting is at
+  https://claude.ai/artifact/B189SaaJKcv7H6KoPQCBzT.
+- **Open after this trip:** O21 (more seeds for R1 before comparing variants?), O22 (cross-dataset data:
+  Celeb-DF v1/v2, DFD, DeeperForensics — needs the user's go-ahead per dataset).
+
+### D032 — 2026-11-28 — Second trip: `r1_official_flaws` and two more baseline seeds (closes O21)
+- **Decision:** three more R1 runs on the faculty machine, all 100 epochs, same data and split as D031.
+  - `r1_official_flaws` (GPU 0, seed 0): R1 with `--fixed_anchor --double_softmax`, i.e. the two official
+    training flaws put back, everything else as the baseline. Started 2026-11-28, about 09:10.
+  - `r1_seed1`, `r1_seed2` (GPU 1, one after the other): the baseline repeated with seeds 1 and 2, no
+    other change. Started 2026-11-28 09:17. Log: `runs/gpu1_seeds.out`.
+- **Why:** D031 could not say whether the corrections change accuracy (R0 and R1 use different test
+  sets), and 97.91 is one seed. `r1_official_flaws` is scored on the same fair test as the baseline; the
+  three seeds give the run-to-run spread that any difference must exceed.
+- **Limits:** `r1_official_flaws` has one seed. It keeps the official split, validation-based checkpoint
+  and full test of R1, so it measures the two training flaws only, not the official evaluation.
+- **Alternatives rejected:** comparing R0 with R1 directly (different test sets); calling variants
+  better or worse on one seed.
+- **Status:** running; results to be added as a new entry.
+
+### D033 — 2026-11-28 — Result of `r1_official_flaws` (seeds 1 and 2 still running)
+- **Source:** the run's log pasted by the user (finished 2026-11-28 10:02:54, 100 epochs, one start).
+  Values are the 4-decimal figures of the `=== TEST` line; `result.json` is still on the faculty machine.
+- **Our run**, video-level AUC %, same test split as the baseline (140 real + 560 fake):
+
+  | Run | All | DF | F2F | FS | NT | Best epoch | Val AUC |
+  |---|---|---|---|---|---|---|---|
+  | `r1_seed0` (baseline) | 97.91 | 97.82 | 98.82 | 99.39 | 95.60 | 81 | 98.83 |
+  | `r1_official_flaws` | 97.15 | 96.87 | 98.60 | 99.01 | 94.11 | 95 | 98.47 |
+
+- **What it shows:** with the fixed anchor and the double softmax put back, the score is 0.76 points
+  lower overall and lower on every type (0.22 to 1.49). The two training flaws therefore do not explain
+  the 93.03 of R0: on a fair test they cost under 1 point.
+- **What it does not show:** that the corrections help. 0.76 points is one seed against one seed; it is
+  called a difference only if it is larger than the spread of seeds 0, 1 and 2 (D032).
+- **Consequence for the R0 question:** the remaining differences between R0 and this run are the split
+  (random 75/25) and the official evaluation (one real video, sequence-level, random windows, best epoch
+  on the test set). Not separated yet.
+
+### D034 — 2026-11-28 — R1 baseline over three seeds; second trip finished
+- **Source:** logs of `r1_seed1` (finished 10:09:45) and `r1_seed2` (finished 10:37:30) pasted by the
+  user; each has one start, 100 epochs, one finish. 4-decimal figures of the `=== TEST` lines;
+  `result.json` files are still on the faculty machine.
+- **Our run**, video-level AUC %, same split and test as D031:
+
+  | Run | All | DF | F2F | FS | NT | Best epoch | Val AUC |
+  |---|---|---|---|---|---|---|---|
+  | `r1_seed0` | 97.91 | 97.82 | 98.82 | 99.39 | 95.60 | 81 | 98.83 |
+  | `r1_seed1` | 97.51 | 97.36 | 98.97 | 99.26 | 94.45 | 95 | 98.31 |
+  | `r1_seed2` | 98.02 | 97.91 | 99.03 | 99.33 | 95.79 | 97 | 98.25 |
+  | **mean of 3** | **97.81** | 97.70 | 98.94 | 99.33 | 95.28 | | |
+  | `r1_official_flaws` (seed 0) | 97.15 | 96.87 | 98.60 | 99.01 | 94.11 | 95 | 98.47 |
+
+  Spread of the three seeds: 97.51 to 98.02, sample standard deviation 0.27 points.
+- **The R1 baseline is from now on reported as 97.81 ± 0.27 (3 seeds)**, not 97.91.
+- **What this settles:**
+  - `r1_random` (93.60) and the unseen-type scores of D031 (79–88) are far outside the seed spread.
+  - The distance to the paper (99.95) is 2.14 points, about 8 times the spread: not seed noise.
+- **What it does not settle:** `r1_official_flaws` is 0.66 below the mean and 0.36 below the lowest
+  seed, and below all three seeds on every type. That points to a small real cost of the two training
+  flaws, but the flawed variant has one seed; it is not proven.
+- **Stage 1 status:** the FF++ part is complete. Still open: cross-dataset data (O22).
+
+### D035 — 2026-11-28 — Cross-dataset protocol and scoring script (`src/r1/eval_cross.py`)
+- **Decision:** a cross-dataset test scores a finished R1 run on another dataset with no training and no
+  tuning: the run's `best.pth` (chosen on FF++ validation), the same fixed windows (64 frames, stride 2,
+  a new window every 64 frames) and the same mean score per video as the FF++ test. Vectors are
+  extracted with the same script and detection setting as FF++ (D022), merged with `merge_ids.py`.
+- **Reported as:** mean and spread over the three baseline seeds (`r1_seed0/1/2`), label "our run".
+- **Deviations / limits:**
+  - Videos with fewer than 127 frames give no window and are left out; the count is written to the
+    result file and must be reported with the number.
+  - The paper does not say which videos of each dataset it tested on (e.g. the 518-video Celeb-DF v2
+    test list or all videos). Our choice per dataset is logged when the dataset is added.
+  - Nothing about the other dataset may be used to pick a checkpoint or a threshold.
+- **Checked:** the script runs end to end on dummy data with the real `r1_seed0` weights (2 short
+  videos left out as intended). Not yet run on real cross-dataset data.
+- **Status:** active; datasets themselves are still O22.
+
+### D036 — 2026-11-28 — Cross-dataset extraction on Kaggle: three notebooks, what is extracted
+- **Decision (user):** identity vectors for Celeb-DF v1, Celeb-DF v2 and DFD are extracted on Kaggle;
+  the cross-dataset test itself runs on the faculty machine. DeeperForensics is postponed (280–300 GB
+  as a whole; only its `end_to_end` folder would be needed).
+- **What is extracted:**
+  - Celeb-DF v1 and v2: only the videos of the official `List_of_testing_videos.txt` (100 and 518
+    videos). The label is taken from the folder (`Celeb-real`, `YouTube-real` = real; `Celeb-synthesis`
+    = fake) and checked against the number in the list.
+  - DFD: all videos (363 real, 3,068 fake), compression **c23** to match our FF++ vectors. The notebook
+    cannot verify the compression; it records what the user states.
+  - Each dataset is kept in its own folder and scored separately; datasets are never merged together.
+- **Same pipeline as FF++:** `extract_ids.py` with detection height 360, upsample 0, exact fallback
+  (D022). New option `--only <file>` restricts a folder to the listed video names; it changes nothing
+  else.
+- **Notebooks:** `kaggle/extract_celebdf_v1.ipynb`, `extract_celebdf_v2.ipynb`, `extract_dfd.ipynb`,
+  written by `kaggle/build_cross_notebooks.py`. The Celeb notebooks extract, check and merge in one
+  session; the DFD notebook extracts in two halves and merges in a separate run (`MODE`).
+- **Deviations / limits:**
+  - The paper does not say which Celeb-DF or DFD videos it tested on, nor the DFD compression. Test
+    list and c23 are our choices.
+  - Videos with no detected face are left out of the merged files; videos with fewer than 127 vectors
+    are kept but give no test window (D035). Both are listed in each `check_report.txt`.
+  - Some DFD scenes show two people; we keep the largest face per frame, as for FF++.
+- **Checked:** all three notebooks run end to end in a local simulation (small generated videos, real
+  ArcFace weights on CPU, dlib replaced by a stand-in): unlisted videos ignored, wrong dataset version
+  refused, incomplete DFD copy refused, merge refused while videos are missing, merged output scored by
+  `eval_cross.py`. **Not checked:** real dlib, real Kaggle paths, GPU, real videos.
+- **Alternatives rejected:** all Celeb-DF videos (about 20 h for v2 instead of 2 h, and not the
+  standard protocol); merging the datasets into one test (hides per-dataset results).
+- **Status:** notebooks ready; no dataset obtained yet.
+
+### D037 — 2026-11-30 — Finding: DFD extraction on Kaggle is about 6 times slower than estimated
+- **Source:** the two Kaggle logs pasted by the user (halves 0/2 and 1/2, GPU T4, 4 CPU cores, 10.5 h each).
+  Input: user's Kaggle dataset `dfd-c23`, 363 real and 3,068 fake videos found, dlib 20.0.1.
+- **Done:** all 363 real videos (315,381 frames) and 107 of 3,068 fake videos (32 + 75).
+- **Speed:** 4–6 frames/s per session, against 34.9 frames/s on FF++ with the same setting. The D036
+  estimate of 15–25 h was wrong. Fake videos average about 650 frames, so about 1.9 million frames
+  remain: about 90 session-hours at this speed.
+- **Cause: not confirmed.** Likely the exact fallback (full 1080p frame, upsample 1) firing on many
+  frames where the fast detector finds no face; the `fallback` column of `real/_log.csv` will tell.
+- **Consequence:** the remaining work does not fit the Kaggle GPU quota (30 h/week, about 21 h used).
+  The work is CPU-bound, so GPU sessions are not needed for it. How to continue is open (O23).
+
 ---
 
 ## Open (need a decision before training)
@@ -378,7 +540,10 @@ Step 1b on real videos 000 (480p), 250 (720p), 500 and 750 (1080p), 1,693 frames
 
 | ID | Question | Options | Recommendation |
 |---|---|---|---|
-| O18 | How much time to spend on R0 | full 100 epochs / one short run for the record, then move to R1 | One short run, then R1 (see D017). |
+| O22 | Cross-dataset data | Celeb-DF v1/v2, DFD, DeeperForensics | Celeb-DF v1/v2 and DFD: go-ahead given, Kaggle notebooks ready (D036), videos not obtained yet. DeeperForensics: postponed. |
+| O23 | How to finish DFD extraction (about 90 session-hours left) | Kaggle CPU sessions with more shards / faculty machine / fewer frames per video | Kaggle CPU sessions, 8 shards, pipeline unchanged. |
+
+O18 closed by D031 (R0 ran the official 100 epochs). O21 closed by D032 (3 seeds).
 
 Closed so far: O1 (→D007), O2 for R0 (→D009), O11 (→D008), O12 (answer: no datasets yet).
 

@@ -21,5 +21,14 @@ Switches `--fixed_anchor` and `--double_softmax` bring back single official beha
 `best.pth` (best validation video AUC), `last.pth`, `result.json` and `test_scores.csv`
 (test split, scored once with `best.pth`).
 
+## Cross-dataset test (D035)
+
+`eval_cross.py` scores a finished run on another dataset, without training:
+
+    python src/r1/eval_cross.py --run runs/r1_seed0 --data <folder of that dataset> --name cdf2 --gpu 0
+
+The folder holds the six merged files from `src/merge_ids.py`. Output: `runs/<run>/cross_<name>.json`
+and `cross_<name>_scores.csv`.
+
 R0 and R1 numbers are **not comparable**: R0's test set is the official code's (random split, one real
 video). Compare variants only against R1.
