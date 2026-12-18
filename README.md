@@ -8,8 +8,8 @@ This is the temporal branch of a larger multimodal deepfake-detection project. W
 reproduce → diagnose → improve → new method. **Stage 1 (reproduce) is in progress**: FF++ is done,
 cross-dataset tests are not.
 
-Every decision and every deviation from the paper or the official code is recorded in
-[DECISIONS.md](DECISIONS.md).
+Every decision and every deviation from the paper or the official code is recorded in a decision log
+that is kept outside this repository. The codes `D0xx` in this repo refer to entries of that log.
 
 ## Method in one paragraph
 
@@ -51,7 +51,7 @@ Cross-dataset results (DFD, Celeb-DF v1/v2, DeeperForensics): **not available ye
 - Softmax is applied twice.
 - The paper's random frame sampling and its `L_ap` loss term are not what the released code runs.
 
-Details and evidence: `DECISIONS.md` (D017, D028, D031–D034).
+Each point can be checked against the official code in `TI2Net/` (`train.py`, `utils/dataset.py`).
 
 ### Limits
 
@@ -69,7 +69,6 @@ Details and evidence: `DECISIONS.md` (D017, D028, D031–D034).
 | `src/r1/` | R1: corrected training (`train_r1.py`), cross-dataset scoring (`eval_cross.py`), FF++ split lists |
 | `kaggle/` | Kaggle notebooks for extraction (FF++, Celeb-DF v1/v2, DFD) |
 | `docs/` | notes, logs |
-| `DECISIONS.md` | decision log |
 
 Not in the repo: datasets, identity vectors, model weights, run outputs, the paper PDF.
 

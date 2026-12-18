@@ -39,8 +39,9 @@ venv/
 env/
 .env
 
-# ---- Assistant instructions (local only, D038) ----
+# ---- Working notes (local only, D038, D039) ----
 CLAUDE.md
+DECISIONS.md
 
 # ---- Editors / OS ----
 .vscode/
